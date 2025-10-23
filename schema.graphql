@@ -1,0 +1,117 @@
+# ========================================
+# Types principaux (correspondant aux labels Neo4j)
+# ========================================
+
+type Person {
+  # Identifiant interne du nœud dans Neo4j (elementId)
+  id: ID!
+
+  # Identifiant textuel existant dans la base (propriété "id")
+  legacyId: String
+
+  # Informations de base
+  name: String
+  firstname: String
+  lastname: String
+  birth: Int          # Année de naissance (propriété "birth")
+  death: Int          # Année de décès (propriété "death")
+  birthplace: String  # Nom du lieu de naissance (texte)
+  deathplace: String  # Nom du lieu de décès (texte)
+
+  # Relations vers d’autres entités
+  bornInYear: Year    # Relation (:Person)-[:BORN_IN]->(:Year)
+  diedInYear: Year    # Relation (:Person)-[:DEAD_IN]->(:Year)
+  bornAt: Place       # Relation (:Person)-[:BORN_AT]->(:Place)
+  diedAt: Place       # Relation (:Person)-[:DEAD_AT]->(:Place)
+
+  # Relations entre personnes
+  parents(limit: Int = 20, skip: Int = 0): [Person!]!
+  # (:Person)-[:IS_CHILD]->(:Person)
+  # Retourne les parents d'une personne
+
+  father(limit: Int = 2): [Person!]!
+  # Retourne le ou les pères d'une personne
+  # Basé sur la relation inverse [:IS_FATHER]
+
+  mother(limit: Int = 2): [Person!]!
+  # Retourne la ou les mères d'une personne
+  # Basé sur la relation inverse [:IS_MOTHER]
+
+  children(limit: Int = 50, skip: Int = 0): [Person!]!
+  # (:Person)-[:IS_FATHER|:IS_MOTHER]->(:Person)
+  # Liste des enfants de cette personne
+
+  spouses(limit: Int = 20, skip: Int = 0): [Person!]!
+  # Relation bidirectionnelle (:Person)-[:IS_SPOUSE]-(:Person)
+  # Liste des conjoints
+}
+
+# ========================================
+# Type Place (correspond au label :Place)
+# ========================================
+
+type Place {
+  id: ID!
+  name: String
+
+  bornHere(limit: Int = 50, skip: Int = 0): [Person!]!
+  # (:Person)-[:BORN_AT]->(:Place)
+  # Liste des personnes nées ici
+
+  diedHere(limit: Int = 50, skip: Int = 0): [Person!]!
+  # (:Person)-[:DEAD_AT]->(:Place)
+  # Liste des personnes décédées ici
+}
+
+# ========================================
+# Type Year (correspond au label :Year)
+# ========================================
+
+type Year {
+  id: ID!
+  year: Int
+
+  births(limit: Int = 50, skip: Int = 0): [Person!]!
+  # (:Person)-[:BORN_IN]->(:Year)
+  # Liste des personnes nées cette année-là
+
+  deaths(limit: Int = 50, skip: Int = 0): [Person!]!
+  # (:Person)-[:DEAD_IN]->(:Year)
+  # Liste des personnes décédées cette année-là
+}
+
+# ========================================
+# Requêtes principales (Query)
+# ========================================
+
+type Query {
+  # Recherches directes par elementId (interne Neo4j)
+  person(id: ID!): Person
+  place(id: ID!): Place
+  year(id: ID!): Year
+
+  # Recherche par identifiant textuel (propriété "id" de Person)
+  personByLegacyId(legacyId: String!): Person
+
+  # Listes paginées (avec filtres facultatifs)
+  persons(limit: Int = 50, skip: Int = 0, q: String): [Person!]!
+  # Si "q" est fourni, filtre sur firstname, lastname ou name
+
+  places(limit: Int = 50, skip: Int = 0, q: String): [Place!]!
+  # Si "q" est fourni, filtre sur le nom du lieu
+
+  years(limit: Int = 50, skip: Int = 0, from: Int, to: Int): [Year!]!
+  # Filtre sur une plage d'années (entre from et to)
+}
+
+# ========================================
+# Mutations (facultatives, à ajouter plus tard)
+# ========================================
+
+type Mutation {
+  # Exemples possibles pour le futur :
+  # createPerson(name: String, firstname: String, lastname: String, birth: Int, death: Int): Person!
+  # linkParent(childId: ID!, parentId: ID!, relation: ParentRelation!): Person!
+}
+
+# enum ParentRelation { FATHER MOTHER }
